@@ -29,5 +29,9 @@ build/
 !**/src/main/**/build/
 !**/src/test/**/build/
 
+/tmp
+/docs/TP-Docker-Kubernetes.md
+/output/pdf/TP-Docker-Kubernetes.pdf
+
 ### VS Code ###
 .vscode/
