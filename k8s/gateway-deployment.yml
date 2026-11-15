@@ -1,0 +1,30 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-service
+  namespace: ebank-tp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: gateway-service
+  template:
+    metadata:
+      labels:
+        app: gateway-service
+    spec:
+      containers:
+        - name: gateway-service
+          image: gateway-service/gateway-service:ebank-app-v1
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8888
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -Deureka.client.serviceUrl.defaultZone=http://discovery-service:8761/eureka/
+                -Deureka.instance.preferIpAddress=true
+            - name: SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_DISCOVERY_LOCATOR_ENABLED
+              value: "true"
+            - name: SPRING_CLOUD_GATEWAY_SERVER_WEBFLUX_DISCOVERY_LOCATOR_LOWERCASESERVICEID
+              value: "true"

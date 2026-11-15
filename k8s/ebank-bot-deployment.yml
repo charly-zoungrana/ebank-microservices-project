@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ebank-bot-service
+  namespace: ebank-tp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ebank-bot-service
+  template:
+    metadata:
+      labels:
+        app: ebank-bot-service
+    spec:
+      containers:
+        - name: ebank-bot
+          image: ebank-bot/ebank-bot:v2
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8083
+          envFrom:
+            - secretRef:
+                name: ebank-bot-secrets
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -Deureka.client.serviceUrl.defaultZone=http://discovery-service:8761/eureka/
+                -Deureka.instance.preferIpAddress=true
+            - name: SPRING_AI_MCP_CLIENT_STREAMABLE-HTTP_CONNECTIONS_CUSTOMERS_URL
+              value: http://customer-service:8081/mcp
+            - name: SPRING_AI_MCP_CLIENT_STREAMABLE-HTTP_CONNECTIONS_ACCOUNTS_URL
+              value: http://ebank-service:8082/mcp

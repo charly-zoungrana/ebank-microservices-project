@@ -33,5 +33,7 @@ build/
 /docs/TP-Docker-Kubernetes.md
 /output/pdf/TP-Docker-Kubernetes.pdf
 
+/k8s/ebank-bot-secret.yml
+
 ### VS Code ###
 .vscode/

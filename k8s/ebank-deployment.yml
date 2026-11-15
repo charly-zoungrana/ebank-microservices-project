@@ -1,0 +1,26 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ebank-service
+  namespace: ebank-tp
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ebank-service
+  template:
+    metadata:
+      labels:
+        app: ebank-service
+    spec:
+      containers:
+        - name: ebank-service
+          image: ebank-service/ebank-service:ebank-app-v1
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8082
+          env:
+            - name: JAVA_TOOL_OPTIONS
+              value: >-
+                -Deureka.client.serviceUrl.defaultZone=http://discovery-service:8761/eureka/
+                -Deureka.instance.preferIpAddress=true

@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: ebank-service
+  namespace: ebank-tp
+spec:
+  type: ClusterIP
+  selector:
+    app: ebank-service
+  ports:
+    - protocol: TCP
+      port: 8082
+      targetPort: 8082
