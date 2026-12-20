@@ -17,9 +17,9 @@ public class CreditTelegramTools {
         applications.linkTelegram(linkCode,telegramUserId,pairings);
         return "Compte Telegram associé à E-Bank.";
     }
-    @McpTool(description="Submit a confirmed credit application for a Telegram user already paired through the one-time Angular code. Call only after explicit user confirmation.")
+    @McpTool(description="Submit a confirmed credit application in Moroccan dirhams for a Telegram user already paired through the one-time Angular code. Call only after explicit user confirmation.")
     String submitTelegramRequest(@McpToolParam(description="Telegram numeric user ID") long telegramUserId,
-                                @McpToolParam(description="Requested amount in euros") long amount,
+                                @McpToolParam(description="Requested amount in Moroccan dirhams (MAD)") long amount,
                                 @McpToolParam(description="Repayment duration in months") int durationMonths,
                                 @McpToolParam(description="Must be true only after explicit confirmation") boolean confirmed){
         if(!confirmed)throw new IllegalArgumentException("Confirmation explicite requise");
@@ -29,5 +29,9 @@ public class CreditTelegramTools {
     @McpTool(description="List the current Telegram user's own credit applications. The account must be paired through an authenticated Angular session.")
     List<CreditApplication> getMyTelegramCreditRequests(@McpToolParam(description="Telegram numeric user ID") long telegramUserId){
         return applications.telegramRequests(telegramUserId,pairings);
+    }
+    @McpTool(description="Check whether a Telegram user is already paired with an E-Bank client account.")
+    boolean isTelegramAccountLinked(@McpToolParam(description="Telegram numeric user ID") long telegramUserId){
+        return pairings.existsByTelegramUserId(telegramUserId);
     }
 }

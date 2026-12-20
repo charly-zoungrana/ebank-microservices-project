@@ -19,6 +19,7 @@ export class WorkspaceComponent {
   customers:Customer[]=[]; accounts:BankAccount[]=[]; customerSearch=''; accountSearch='';
   selectedCustomer=signal<Customer|null>(null); selectedAccount=signal<BankAccount|null>(null);
   customerDetailsLoading=signal(false); accountDetailsLoading=signal(false); directoryError=signal('');
+  telegramCode=signal(''); telegramLinkBusy=signal(false); telegramLinkError=signal('');
   from=new Date(Date.now()-30*86400000).toISOString().slice(0,10); to=this.today.toISOString().slice(0,10);
   dashboard={pending:0,accepted:0,refused:0,averageDecisionHours:0};
   constructor(){if(this.signedIn){this.advisor?this.loadAdvisor():this.loadMine();if(!this.advisor)this.loadNotices();}}
@@ -34,6 +35,7 @@ export class WorkspaceComponent {
   submit(){this.busy=true;this.error='';this.http.post<Credit>('/api/credit-service/api/credit-applications',{amount:this.amount,durationMonths:this.duration}).subscribe({next:r=>{this.confirmation=r.reference;this.busy=false;this.loadMine();},error:()=>{this.error='Le dépôt a échoué. Réessayez dans quelques instants.';this.busy=false;}});}
   loadMine(){this.http.get<Credit[]>('/api/credit-service/api/credit-applications/mine').subscribe({next:r=>this.applications=r,error:()=>this.applications=[]});}
   loadNotices(){this.http.get<Notice[]>('/api/notification-service/api/notifications').subscribe({next:r=>this.notices=r,error:()=>this.notices=[]});}
+  createTelegramLink(){this.telegramLinkBusy.set(true);this.telegramLinkError.set('');this.http.post<{code:string}>('/api/credit-service/api/credit-applications/telegram-link',{}).subscribe({next:r=>{this.telegramCode.set(r.code);this.telegramLinkBusy.set(false);},error:()=>{this.telegramLinkError.set('Impossible de générer le code. Réessayez.');this.telegramLinkBusy.set(false);}});}
   loadAdvisor(){const q=`from=${this.from}&to=${this.to}`;this.http.get<any>(`/api/credit-service/api/credit-applications/dashboard?${q}`).subscribe({next:r=>this.dashboard=r});this.http.get<Credit[]>(`/api/credit-service/api/credit-applications?${q}`).subscribe({next:r=>this.applications=r});}
   decide(item:Credit,decision:'ACCEPTED'|'REFUSED'){const reason=window.prompt(`Motif de la décision pour ${item.reference}`);if(!reason?.trim())return;this.http.post(`/api/credit-service/api/credit-applications/${item.reference}/decision`,{decision,reason}).subscribe({next:()=>this.loadAdvisor()});}
   label(status:string){return ({PENDING:'En attente',ACCEPTED:'Acceptée',REFUSED:'Refusée'} as Record<string,string>)[status]||status;}
