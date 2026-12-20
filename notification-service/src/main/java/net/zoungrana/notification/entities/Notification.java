@@ -3,6 +3,7 @@ package net.zoungrana.notification.entities;
 import jakarta.persistence.*;
 import java.time.Instant;
 import java.util.UUID;
+import net.zoungrana.notification.dto.CreditEvent;
 
 @Entity
 public class Notification {
