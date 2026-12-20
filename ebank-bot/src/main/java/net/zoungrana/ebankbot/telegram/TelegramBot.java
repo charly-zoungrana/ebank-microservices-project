@@ -37,8 +37,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class TelegramBot extends TelegramLongPollingBot {
     @Value("${telegram.token}")
     private String telegramBotToken;
-    @Value("${telegram.mcp-token}")
-    private String telegramMcpToken;
     private final EBankAIAgent aiAgent;
     private final ToolCallbackProvider toolCallbacks;
     private final ObjectMapper objectMapper;
@@ -102,7 +100,7 @@ public class TelegramBot extends TelegramLongPollingBot {
     private boolean handleCreditFlow(Long chatId, Long telegramUserId, String text) throws Exception {
         String lower=text.toLowerCase(Locale.ROOT);
         if(lower.startsWith("/credit-status")){
-            sendTextMessage(chatId,callCreditTool("getMyTelegramCreditRequests", Map.of("telegramUserId",telegramUserId,"botToken",telegramMcpToken)));
+            sendTextMessage(chatId,callCreditTool("getMyTelegramCreditRequests", Map.of("telegramUserId",telegramUserId)));
             return true;
         }
         CreditSession session=creditSessions.get(telegramUserId);
@@ -118,12 +116,12 @@ public class TelegramBot extends TelegramLongPollingBot {
         if(session.step==0){pairTelegram(chatId,telegramUserId,session,text.trim());return true;}
         if(session.step==1){try{session.amount=Long.parseLong(text.replaceAll("[ €\\s]", ""));if(session.amount<100)throw new NumberFormatException();}catch(NumberFormatException ex){sendTextMessage(chatId,"Indiquez un montant entier valide d'au moins 100 €.");return true;}session.step=2;sendTextMessage(chatId,"Sur combien de mois souhaitez-vous rembourser ?");return true;}
         if(session.step==2){try{session.months=Integer.parseInt(text.replaceAll("\\D", ""));if(session.months<1||session.months>360)throw new NumberFormatException();}catch(NumberFormatException ex){sendTextMessage(chatId,"Indiquez une durée de 1 à 360 mois.");return true;}session.step=3;sendTextMessage(chatId,"Récapitulatif : "+session.amount+" €, sur "+session.months+" mois. Répondez OUI pour confirmer ou NON pour annuler.");return true;}
-        if(session.step==3){creditSessions.remove(telegramUserId);if(!lower.equals("oui")&&!lower.equals("yes")){sendTextMessage(chatId,"Demande annulée. Aucune demande n'a été créée.");return true;}String result=callCreditTool("submitTelegramRequest",Map.of("telegramUserId",telegramUserId,"amount",session.amount,"durationMonths",session.months,"confirmed",true,"botToken",telegramMcpToken));sendTextMessage(chatId,result);return true;}
+        if(session.step==3){creditSessions.remove(telegramUserId);if(!lower.equals("oui")&&!lower.equals("yes")){sendTextMessage(chatId,"Demande annulée. Aucune demande n'a été créée.");return true;}String result=callCreditTool("submitTelegramRequest",Map.of("telegramUserId",telegramUserId,"amount",session.amount,"durationMonths",session.months,"confirmed",true));sendTextMessage(chatId,result);return true;}
         return false;
     }
 
     private void pairTelegram(Long chatId,Long telegramUserId,CreditSession session,String code) throws Exception {
-        try{String result=callCreditTool("linkTelegramAccount",Map.of("linkCode",code,"telegramUserId",telegramUserId,"botToken",telegramMcpToken));session.code=code;session.step=1;sendTextMessage(chatId,result+" Quel montant souhaitez-vous emprunter (en euros) ?");}
+        try{String result=callCreditTool("linkTelegramAccount",Map.of("linkCode",code,"telegramUserId",telegramUserId));session.code=code;session.step=1;sendTextMessage(chatId,result+" Quel montant souhaitez-vous emprunter (en euros) ?");}
         catch(Exception e){creditSessions.remove(telegramUserId);sendTextMessage(chatId,"Code invalide ou expiré. Générez un nouveau code dans Angular, puis recommencez avec /credit.");}
     }
 

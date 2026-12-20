@@ -128,7 +128,6 @@ services:
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://localhost:8080/realms/ebank
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/ebank/protocol/openid-connect/certs
       EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
-      TELEGRAM_MCP_TOKEN: ${TELEGRAM_MCP_TOKEN:?Set TELEGRAM_MCP_TOKEN in .env}
     volumes: ["credit-data:/data"]
     depends_on:
       kafka: { condition: service_healthy }
@@ -165,7 +164,6 @@ services:
       SPRING_AI_OPENAI_API_KEY: ${GROQ_API_KEY:?Set GROQ_API_KEY in .env}
       DISCORD_TOKEN: ${DISCORD_TOKEN:-}
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
-      TELEGRAM_MCP_TOKEN: ${TELEGRAM_MCP_TOKEN:-}
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_CUSTOMERS_URL: http://customer-service:8081/mcp
       SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_ACCOUNTS_URL: http://ebank-service:8082/mcp
@@ -207,7 +205,6 @@ services:
       GROQ_API_KEY: ${GROQ_API_KEY:-}
       TELEGRAM_TOKEN: ${TELEGRAM_TOKEN:-}
       DISCORD_TOKEN: ${DISCORD_TOKEN:-}
-      TELEGRAM_MCP_TOKEN: ${TELEGRAM_MCP_TOKEN:-}
       KEYCLOAK_DB_PASSWORD: ${KEYCLOAK_DB_PASSWORD:-keycloak-local}
       KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
       KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-local}

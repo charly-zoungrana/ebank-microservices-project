@@ -28,8 +28,7 @@ def domain = Domain.global()
 [
   'groq-api-key': System.getenv('GROQ_API_KEY'),
   'telegram-token': System.getenv('TELEGRAM_TOKEN'),
-  'discord-token': System.getenv('DISCORD_TOKEN'),
-  'telegram-mcp-token': System.getenv('TELEGRAM_MCP_TOKEN')
+  'discord-token': System.getenv('DISCORD_TOKEN')
 ].each { id, secret ->
     def existing = store.getCredentials(domain).find { it.id == id }
     if (existing) store.removeCredentials(domain, existing)

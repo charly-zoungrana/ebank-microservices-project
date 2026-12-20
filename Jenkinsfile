@@ -21,8 +21,7 @@ pipeline {
         withCredentials([
           string(credentialsId: 'groq-api-key', variable: 'GROQ_API_KEY'),
           string(credentialsId: 'telegram-token', variable: 'TELEGRAM_TOKEN'),
-          string(credentialsId: 'discord-token', variable: 'DISCORD_TOKEN'),
-          string(credentialsId: 'telegram-mcp-token', variable: 'TELEGRAM_MCP_TOKEN')
+          string(credentialsId: 'discord-token', variable: 'DISCORD_TOKEN')
         ]) {
           sh 'docker compose build'
           sh 'docker compose up -d --wait'

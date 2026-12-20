@@ -41,7 +41,7 @@ flowchart LR
 
 Prérequis : Docker Desktop en mode conteneurs Linux, Git, un compte Keycloak admin local et des jetons Groq/Telegram pour activer le chatbot. Les JAR doivent être construits avant la création des images.
 
-1. Copier `.env.example` vers `.env` et renseigner `GROQ_API_KEY`, `TELEGRAM_TOKEN` et `TELEGRAM_MCP_TOKEN`. Le jeton MCP doit être un secret aléatoire long partagé seulement entre le bot et le service de crédit. Remplacer également les mots de passe Keycloak et Jenkins de démonstration.
+1. Copier `.env.example` vers `.env` et renseigner `GROQ_API_KEY` et `TELEGRAM_TOKEN`. Remplacer également les mots de passe Keycloak et Jenkins de démonstration.
 2. Construire les sept applications Java :
 
    ```powershell
@@ -106,7 +106,7 @@ Les captures de la démonstration doivent être prises sur l'instance locale ave
 ### Configuration et limites locales
 
 - `keycloak/realm-ebank.json` initialise le realm au premier démarrage de son volume. `docker compose down -v` efface les données Keycloak, Kafka, crédit et notifications : ne l'utiliser que pour réinitialiser une démonstration.
-- Les clés d'API et jetons externes restent dans `.env` puis dans les Credentials Jenkins ; le secret partagé MCP n'est transmis qu'entre les conteneurs bot et crédit.
+- Les clés d'API et jetons externes restent dans `.env` puis dans les Credentials Jenkins. Le bot se connecte au service de crédit en utilisant l'URL MCP interne définie dans Compose, comme pour les autres serveurs MCP.
 - Kafka est en mode KRaft mono-broker local, sans réplication. Les volumes persistent les données sur cette machine, pas les sauvegardes.
 - Customer et EBank utilisent H2 en mémoire dans le code actuel ; leur état n'est pas partagé entre plusieurs réplicas. Cette pile est destinée à l'apprentissage et à la démonstration, pas à la production.
 
