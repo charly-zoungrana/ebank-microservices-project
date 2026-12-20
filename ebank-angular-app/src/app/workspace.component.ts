@@ -2,6 +2,7 @@ import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 import { keycloak } from '../main';
 
 type Credit = { reference:string; amount:number; durationMonths:number; status:string; decisionReason?:string; submittedAt:string; channel:string };
@@ -14,7 +15,7 @@ export class WorkspaceComponent {
   private http=inject(HttpClient);
   readonly today=new Date(); signedIn=!!keycloak.authenticated; username=String(keycloak.tokenParsed?.['preferred_username']||'');
   advisor=Array.isArray((keycloak.tokenParsed?.['realm_access'] as any)?.roles)&&((keycloak.tokenParsed?.['realm_access'] as any).roles as string[]).includes('CONSEILLER');
-  amount=12000; duration=36; busy=false; confirmation=''; error=''; applications:Credit[]=[]; notices:Notice[]=[];
+  amount=12000; duration=36; submitting=signal(false); confirmation=signal(''); error=signal(''); applications:Credit[]=[]; notices:Notice[]=[];
   activeSection:'credit'|'customers'|'accounts'='credit';
   customers:Customer[]=[]; accounts:BankAccount[]=[]; customerSearch=''; accountSearch='';
   selectedCustomer=signal<Customer|null>(null); selectedAccount=signal<BankAccount|null>(null);
@@ -32,7 +33,7 @@ export class WorkspaceComponent {
   showAccount(account:BankAccount){this.accountDetailsLoading.set(true);this.selectedAccount.set(null);this.directoryError.set('');this.http.get<BankAccount>(`/api/ebank-service/accounts/${account.id}`).subscribe({next:r=>{this.selectedAccount.set(r);this.accountDetailsLoading.set(false);},error:()=>{this.directoryError.set('Impossible de charger le détail du compte.');this.accountDetailsLoading.set(false);}});}
   closeDetails(){this.selectedCustomer.set(null);this.selectedAccount.set(null);this.customerDetailsLoading.set(false);this.accountDetailsLoading.set(false);}
   login(){keycloak.login();} logout(){keycloak.logout({redirectUri:location.origin});}
-  submit(){this.busy=true;this.error='';this.http.post<Credit>('/api/credit-service/api/credit-applications',{amount:this.amount,durationMonths:this.duration}).subscribe({next:r=>{this.confirmation=r.reference;this.busy=false;this.loadMine();},error:()=>{this.error='Le dépôt a échoué. Réessayez dans quelques instants.';this.busy=false;}});}
+  submit(){if(this.submitting())return;this.submitting.set(true);this.error.set('');this.confirmation.set('');this.http.post<Credit>('/api/credit-service/api/credit-applications',{amount:this.amount,durationMonths:this.duration}).pipe(finalize(()=>this.submitting.set(false))).subscribe({next:r=>{this.confirmation.set(r.reference);this.loadMine();},error:()=>this.error.set('Le dépôt a échoué. Réessayez dans quelques instants.')});}
   loadMine(){this.http.get<Credit[]>('/api/credit-service/api/credit-applications/mine').subscribe({next:r=>this.applications=r,error:()=>this.applications=[]});}
   loadNotices(){this.http.get<Notice[]>('/api/notification-service/api/notifications').subscribe({next:r=>this.notices=r,error:()=>this.notices=[]});}
   createTelegramLink(){this.telegramLinkBusy.set(true);this.telegramLinkError.set('');this.http.post<{code:string}>('/api/credit-service/api/credit-applications/telegram-link',{}).subscribe({next:r=>{this.telegramCode.set(r.code);this.telegramLinkBusy.set(false);},error:()=>{this.telegramLinkError.set('Impossible de générer le code. Réessayez.');this.telegramLinkBusy.set(false);}});}

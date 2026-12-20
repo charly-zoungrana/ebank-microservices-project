@@ -32,9 +32,9 @@
         <section class="panel request-panel"><div class="eyebrow">NOUVELLE DEMANDE</div><h2>Parlons de votre projet</h2><p>Quelques informations suffisent pour transmettre votre dossier à un conseiller.</p>
           <form (ngSubmit)="submit()"><div class="mb-3"><label class="form-label" for="amount">Montant souhaité</label><div class="input-group"><input id="amount" class="form-control" type="number" min="100" max="100000000" step="100" [(ngModel)]="amount" name="amount" required><span class="input-group-text">MAD</span></div><div class="form-text">Entre 100 MAD et 100 000 000 MAD</div></div>
           <div class="mb-4"><label class="form-label" for="duration">Durée de remboursement</label><select id="duration" class="form-select" [(ngModel)]="duration" name="duration"><option [ngValue]="12">12 mois</option><option [ngValue]="24">24 mois</option><option [ngValue]="36">36 mois</option><option [ngValue]="60">60 mois</option><option [ngValue]="120">120 mois</option><option [ngValue]="240">240 mois</option></select></div>
-          <button class="btn btn-primary w-100" [disabled]="busy">{{busy?'Envoi…':'Confirmer le dépôt'}} <i class="bi bi-arrow-right ms-1"></i></button></form>
-          <div class="success-note mt-3" *ngIf="confirmation"><i class="bi bi-check-circle"></i> Demande transmise — référence <strong>{{confirmation}}</strong></div>
-          <div class="error-note mt-3" *ngIf="error">{{error}}</div>
+          <button class="btn btn-primary w-100" type="submit" [disabled]="submitting()">{{submitting()?'Envoi…':'Confirmer le dépôt'}} <i class="bi bi-arrow-right ms-1"></i></button></form>
+          <div class="success-note mt-3" *ngIf="confirmation()"><i class="bi bi-check-circle"></i> Demande transmise — référence <strong>{{confirmation()}}</strong></div>
+          <div class="error-note mt-3" *ngIf="error()">{{error()}}</div>
           <div class="telegram-note mt-4 p-3 rounded-3 border">
             <div class="d-flex align-items-start gap-2"><i class="bi bi-telegram telegram-icon"></i><div><h3 class="h6 mb-1">Créer aussi votre demande sur Telegram</h3><p class="small text-muted mb-2">Discutez avec <a href="https://t.me/EBank2004Bot" target="_blank" rel="noopener">@EBank2004Bot</a> pour préparer une demande de crédit.</p></div></div>
             <p class="small mb-2" *ngIf="!telegramCode()">Au premier usage, générez un code puis envoyez <code>/credit CODE</code> au bot. Exemple de demande : <code>Je souhaite demander un crédit de 50 000 MAD sur 36 mois.</code></p>
