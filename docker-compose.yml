@@ -16,7 +16,8 @@ services:
       retries: 20
 
   keycloak:
-    image: quay.io/keycloak/keycloak:26.2
+    build: ./keycloak
+    image: ebank-keycloak:26.2
     command: ["start-dev", "--import-realm"]
     environment:
       KC_DB: postgres
@@ -28,8 +29,6 @@ services:
       KC_HEALTH_ENABLED: "true"
     ports:
       - "8080:8080"
-    volumes:
-      - ./keycloak/realm-ebank.json:/opt/keycloak/data/import/realm-ebank.json:ro
     depends_on:
       keycloak-db:
         condition: service_healthy

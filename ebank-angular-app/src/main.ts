@@ -11,6 +11,6 @@ import { authInterceptor } from './app/auth.interceptor';
 
 export const keycloak = new Keycloak({ url: 'http://localhost:8080', realm: 'ebank', clientId: 'ebank-angular' });
 registerLocaleData(localeFr, 'fr');
-keycloak.init({ onLoad: 'check-sso', pkceMethod: 'S256', checkLoginIframe: false }).then(() => {
+keycloak.init({ onLoad: 'check-sso', pkceMethod: 'S256', checkLoginIframe: false, silentCheckSsoRedirectUri: `${window.location.origin}/silent-check-sso.html` }).then(() => {
   bootstrapApplication(AppComponent, { providers: [provideRouter(routes), provideHttpClient(withInterceptors([authInterceptor])), { provide: LOCALE_ID, useValue: 'fr' }] });
 });
