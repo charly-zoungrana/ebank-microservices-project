@@ -101,7 +101,7 @@ Scénario à montrer avec les deux comptes fictifs :
 6. Revenir au client et vérifier statut et notification. Pour vérifier l'idempotence, interrompre le consommateur avec `docker compose stop notification-service`, prendre une décision, le relancer avec `docker compose start notification-service`, puis vérifier l'arrivée d'une notification. Un rejeu du même événement doit conserver une seule ligne pour son `eventId`.
 7. Vérifier les refus d'accès : un client ne peut ni ouvrir le tableau conseiller ni décider ; deux clients différents ne voient pas les mêmes demandes. Les contrôles sont appliqués par Spring Security dans les services et pas uniquement par l'interface.
 
-Les captures de la démonstration doivent être prises sur l'instance locale avec des données fictives ; aucune capture de résultat d'exécution n'est fournie par avance. Capturer au minimum le dépôt des deux canaux, le tableau conseiller, le refus d'accès, et la notification reçue après redémarrage du consommateur.
+Les captures ci-dessous documentent l'exécution locale de la suite. Elles utilisent des données de démonstration. Les champs de mot de passe sont masqués ; les codes Telegram affichés dans la conversation étaient éphémères et ne sont plus valides.
 
 ### Configuration et limites locales
 
@@ -124,6 +124,7 @@ Chaque partie du projet est livrée sur **sa propre branche Git**, avec un rappo
 |:-:|---|---|---|
 | **1** | Customer-Service, EBank-Service, OpenFeign, Circuit Breaker Resilience4J, Gateway, Discovery Service (Eureka), tests Postman et Swagger-UI | [`partie-1`](https://github.com/charly-zoungrana/ebank-microservices-project/tree/partie-1) | [Lire le rapport →](https://github.com/charly-zoungrana/ebank-microservices-project/blob/partie-1/README.md) |
 | **2** | Agent IA avec Spring AI, LLM via Groq, mémoire de conversation, serveurs et client **MCP**, bots **Discord** et **Telegram** | [`partie-2`](https://github.com/charly-zoungrana/ebank-microservices-project/tree/partie-2) | [Lire le rapport →](https://github.com/charly-zoungrana/ebank-microservices-project/blob/partie-2/README.md) |
+| **3** | Sécurisation Keycloak, demandes de crédit, interface Angular, traitement conseiller, événements Kafka, notifications, bot Telegram et pipeline Jenkins/Docker Compose | [`suite-security-frontend`](https://github.com/charly-zoungrana/ebank-microservices-project/tree/suite-security-frontend), intégrée à `main` | Présent rapport global |
 
 ## Vue d'ensemble
 
@@ -181,9 +182,66 @@ cd ebank-microservices-project
 
 git switch partie-1   # socle microservices
 git switch partie-2   # agent IA + MCP
+git switch suite-security-frontend   # sécurité, crédit, interface et DevOps
 ```
 
 > Après chaque changement de branche, rechargez les projets Maven et reconstruisez le projet avant de relancer les services.
+
+## Rapport global — réalisation et captures
+
+Le dépôt rassemble le socle bancaire distribué, l'assistant conversationnel, puis une suite sécurisée de gestion de crédit. Le socle utilise Eureka pour la découverte, Spring Cloud Gateway comme point d'entrée, Customer-Service et EBank-Service pour les données bancaires, ainsi qu'OpenFeign et Resilience4J pour les appels interservices. L'agent Spring AI échange avec le modèle Groq et utilise les serveurs MCP exposés par les microservices ; il est accessible par les canaux de conversation configurés dans le projet.
+
+La suite sécurité ajoute un frontend Angular servi par Nginx, Keycloak pour l'authentification OIDC avec PKCE et les rôles `CLIENT`/`CONSEILLER`, un service de crédit, un service de notification et un parcours Telegram. Kafka transporte les événements de création et de décision des demandes. Jenkins construit les JAR et les images Docker puis démarre les services via Docker Compose, en respectant les dépendances et les contrôles de santé.
+
+### Démarrage et orchestration
+
+La capture montre les conteneurs de l'application en fonctionnement : interface web, passerelle, services métier, Keycloak avec sa base PostgreSQL, Kafka et Jenkins. Les contrôles de santé permettent de vérifier l'état de chaque composant après le déploiement.
+
+![Conteneurs Docker de la suite E-Bank en fonctionnement](captures/containers.png)
+
+Jenkins fournit l'interface de connexion du serveur CI :
+
+![Écran de connexion Jenkins](captures/login-jenkins.png)
+
+Le résultat de pipeline présenté ici est `SUCCESS` après la construction et le démarrage de la pile :
+
+![Pipeline Jenkins terminé avec succès](captures/jenkins-build-success.png)
+
+### Découverte des services
+
+Eureka affiche les instances enregistrées pour les services crédit, client, banque, passerelle et notifications. Cette vue confirme que les services découvrables ont rejoint le registre :
+
+![Services E-Bank enregistrés dans Eureka](captures/eureka.png)
+
+### Authentification et gestion bancaire
+
+Keycloak présente la page de connexion utilisée pour ouvrir une session dans l'application. Le realm `ebank` et le client Angular configurent l'authentification et les rôles utilisés par les vues client et conseiller :
+
+![Connexion Keycloak au realm E-Bank](captures/ebank-login.png)
+
+La vue client permet de saisir un montant en MAD et une durée, puis affiche la référence après dépôt réussi :
+
+![Formulaire client et confirmation de dépôt d'une demande](captures/client-demande-credit.png)
+
+Le tableau conseiller présente les demandes reçues, leurs statuts et les indicateurs de suivi. Le conseiller peut filtrer les demandes et choisir une décision :
+
+![Tableau de bord conseiller des demandes de crédit](captures/dashboard-conseiller-demandes.png)
+
+Avant de valider une décision, l'interface demande un motif afin de conserver une justification :
+
+![Saisie du motif de décision par un conseiller](captures/motif-acceptation-credit.png)
+
+### Parcours Telegram et événements Kafka
+
+Le bot `@EBank2004Bot` associe le compte avec un code à usage limité, recueille le montant et la durée, présente un récapitulatif puis soumet la demande après confirmation du client :
+
+![Échange Telegram de création et confirmation d'une demande de crédit](captures/demande-credit-depuis-bot-telegram.png)
+
+La consommation du topic `credit-events` montre les événements JSON publiés lors d'un dépôt puis d'une décision. La référence de crédit sert de clé de partition et chaque événement porte son identifiant :
+
+![Événements JSON de dépôt et de décision lus depuis Kafka](captures/messages-kafka.png)
+
+Ces captures couvrent la chaîne de démonstration : authentification, dépôt d'une demande depuis le frontend ou Telegram, traitement par un conseiller, publication Kafka, découverte des services et orchestration de la pile par Jenkins. Les données et identifiants représentés sont ceux de l'environnement local de démonstration.
 
 ---
 
