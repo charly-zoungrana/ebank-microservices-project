@@ -10,6 +10,7 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -35,20 +36,29 @@ public class CreditController {
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('CLIENT')")
     public CreditApplication submit(@RequestBody SubmitRequest request, @AuthenticationPrincipal Jwt jwt) {
-        return applications.submit(jwt.getSubject(), request.amount(), request.durationMonths(), "ANGULAR");
+        return applications.submit(ownerId(jwt), request.amount(), request.durationMonths(), "ANGULAR");
     }
 
     @PostMapping("/telegram-link")
     @PreAuthorize("hasRole('CLIENT')")
     public Map<String,String> createTelegramLink(@AuthenticationPrincipal Jwt jwt){
         String code=UUID.randomUUID().toString().replace("-","");
-        pairings.save(new TelegramPairing(code,jwt.getSubject()));
+        pairings.save(new TelegramPairing(code,ownerId(jwt)));
         return Map.of("code",code,"expiresIn","10 minutes");
     }
 
     @GetMapping("/mine")
     @PreAuthorize("hasRole('CLIENT')")
-    public List<CreditApplication> mine(@AuthenticationPrincipal Jwt jwt) { return repository.findByOwnerIdOrderBySubmittedAtDesc(jwt.getSubject()); }
+    public List<CreditApplication> mine(@AuthenticationPrincipal Jwt jwt) { return repository.findByOwnerIdOrderBySubmittedAtDesc(ownerId(jwt)); }
+
+    private String ownerId(Jwt jwt) {
+        if (jwt == null) throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identité utilisateur absente");
+        String subject = jwt.getSubject();
+        if (StringUtils.hasText(subject)) return subject;
+        String username = jwt.getClaimAsString("preferred_username");
+        if (StringUtils.hasText(username)) return username;
+        throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Identifiant utilisateur absent du jeton");
+    }
 
     @PostMapping("/{reference}/decision")
     @PreAuthorize("hasRole('CONSEILLER')")
