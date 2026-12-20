@@ -14,6 +14,102 @@
 
 </div>
 
+## Suite sécurité et demandes de crédit
+
+Cette branche ajoute le parcours complémentaire du projet : demandes de crédit Angular et Telegram, traitement par un conseiller, événements Kafka et notifications client. Les API crédit et notification valident les jetons OAuth 2.0 émis par Keycloak et appliquent les rôles côté serveur.
+
+### Architecture ajoutée
+
+```mermaid
+flowchart LR
+    A[Angular :4200] -->|OIDC / PKCE| K[Keycloak :8080]
+    A -->|Bearer JWT| G[Gateway :8888]
+    T[Telegram] --> B[ebank-bot]
+    A -->|code éphémère| B
+    B -->|MCP :8084| C[Credit Service]
+    G --> C
+    G --> N[Notification Service]
+    C -->|dépôt puis décision, clé = référence| Q[(Kafka :9092)]
+    Q --> N
+    N -->|notifications du client| A
+    G --> D[Discovery Eureka :8761]
+    C --> D
+    N --> D
+```
+
+### Démarrage local avec Docker
+
+Prérequis : Docker Desktop en mode conteneurs Linux, Git, un compte Keycloak admin local et des jetons Groq/Telegram pour activer le chatbot. Les JAR doivent être construits avant la création des images.
+
+1. Copier `.env.example` vers `.env` et renseigner `GROQ_API_KEY` et `TELEGRAM_TOKEN`. Remplacer également les mots de passe Keycloak et Jenkins de démonstration.
+2. Construire les sept applications Java :
+
+   ```powershell
+   .\discovery-service\mvnw.cmd -f .\discovery-service\pom.xml -DskipTests package
+   .\customer-service\mvnw.cmd -f .\customer-service\pom.xml -DskipTests package
+   .\ebank-service\mvnw.cmd -f .\ebank-service\pom.xml -DskipTests package
+   .\gateway-service\mvnw.cmd -f .\gateway-service\pom.xml -DskipTests package
+   .\credit-service\mvnw.cmd -f .\credit-service\pom.xml -DskipTests package
+   .\notification-service\mvnw.cmd -f .\notification-service\pom.xml -DskipTests package
+   .\ebank-bot\mvnw.cmd -f .\ebank-bot\pom.xml -DskipTests package
+   ```
+
+3. Construire les images et démarrer toute la pile :
+
+   ```powershell
+   docker compose up --build -d --wait
+   docker compose ps
+   ```
+
+   Compose démarre Postgres pour Keycloak et Kafka avant leurs consommateurs/producteurs, puis Eureka, Customer, EBank, Gateway, services de crédit/notification, chatbot et frontend. Les dépendances applicatives attendent leurs contrôles de santé. Les bases H2 du crédit et des notifications résident dans des volumes Docker ; les bases historiques Customer/EBank sont en mémoire.
+
+4. Ouvrir `http://localhost:4200`. Keycloak est préconfiguré avec le realm `ebank`, le client Angular public PKCE, les rôles `CLIENT` et `CONSEILLER` et les deux comptes fictifs suivants : `client.demo` / `EbankDemo2026!` et `advisor.demo` / `EbankDemo2026!`. Ces identifiants sont réservés à l'environnement local de démonstration.
+
+Kafka est fourni par le conteneur `apache/kafka:3.9.1`. Le topic `credit-events` est créé automatiquement. Les services communiquent avec le broker sur `kafka:9092`. Le service de crédit publie un événement `CREDIT_SUBMITTED` après l'enregistrement, puis `CREDIT_DECIDED` après la décision, chacun avec un identifiant UUID et la référence comme clé Kafka. Le consommateur de notification ignore les événements de dépôt et impose l'unicité de `eventId` pour rendre les décisions rejouées idempotentes.
+
+### Lancer Jenkins
+
+Depuis la racine, après avoir rempli `.env` :
+
+```powershell
+docker compose --profile ci up -d --build jenkins
+```
+
+Jenkins est exposé sur `http://localhost:8085`. Connectez-vous avec `JENKINS_ADMIN_ID` et `JENKINS_ADMIN_PASSWORD`, puis ouvrez le job `suite-security-frontend` et choisissez **Build Now**. Le job lit le dépôt local monté dans `/workspace/ebank`, construit les JAR avec les wrappers Maven, injecte les clés depuis les Credentials Jenkins et demande à Compose de construire puis démarrer la pile. L’image Jenkins autorise le checkout Git local (`ALLOW_LOCAL_CHECKOUT`) car ce serveur de développement utilise le dépôt monté de confiance. Ne réutilisez pas cette configuration sur un Jenkins partagé avec des jobs non fiables. Le volume `jenkins-home` conserve les réglages et Credentials au redémarrage ; le script d’initialisation monté depuis `jenkins/init.groovy` synchronise le job sur la branche locale au démarrage. Après modification des jetons dans `.env`, redémarrer Jenkins pour recharger les Credentials initialisés au démarrage.
+
+Les services backend et les secrets ne sont pas intégrés dans les images. Les conteneurs Java utilisent Java 21 JRE et un utilisateur non privilégié. Ne publiez pas `.env` et ne réutilisez pas les identifiants de démonstration en dehors de la machine locale.
+
+### API, rôles et parcours de démonstration
+
+| Fonction | Route via Gateway | Autorisation |
+| --- | --- | --- |
+| Déposer une demande | `POST /credit-service/api/credit-applications` | `CLIENT` |
+| Consulter ses demandes | `GET /credit-service/api/credit-applications/mine` | `CLIENT`, propriétaire du jeton |
+| Générer un code Telegram | `POST /credit-service/api/credit-applications/telegram-link` | `CLIENT` |
+| Filtrer les demandes | `GET /credit-service/api/credit-applications?from=YYYY-MM-DD&to=YYYY-MM-DD` | `CONSEILLER` |
+| Indicateurs conseiller | `GET /credit-service/api/credit-applications/dashboard?from=...&to=...` | `CONSEILLER` |
+| Décider | `POST /credit-service/api/credit-applications/{reference}/decision` | `CONSEILLER` |
+| Voir ses notifications | `GET /notification-service/api/notifications` | `CLIENT`, propriétaire du jeton |
+
+Scénario à montrer avec les deux comptes fictifs :
+
+1. Connecté comme client, déposer une demande Angular et noter la référence.
+2. Générer le code de liaison, puis envoyer `/credit <code>` au bot Telegram. Le code expire après dix minutes et n'est utilisable qu'une fois.
+3. Fournir montant et durée. Le bot récapitule la demande ; répondre `NON` ou `/cancel` ne crée aucune demande. Répondre `OUI` appelle l'outil MCP et renvoie la référence.
+4. Utiliser `/credit-status` pour consulter ses propres demandes Telegram via l'extension MCP. Vérifier que les deux canaux sont visibles dans l'espace client.
+5. Se connecter comme conseiller, filtrer par dates, vérifier les quatre indicateurs et décider pour la demande Telegram avec un motif.
+6. Revenir au client et vérifier statut et notification. Pour vérifier l'idempotence, interrompre le consommateur avec `docker compose stop notification-service`, prendre une décision, le relancer avec `docker compose start notification-service`, puis vérifier l'arrivée d'une notification. Un rejeu du même événement doit conserver une seule ligne pour son `eventId`.
+7. Vérifier les refus d'accès : un client ne peut ni ouvrir le tableau conseiller ni décider ; deux clients différents ne voient pas les mêmes demandes. Les contrôles sont appliqués par Spring Security dans les services et pas uniquement par l'interface.
+
+Les captures de la démonstration doivent être prises sur l'instance locale avec des données fictives ; aucune capture de résultat d'exécution n'est fournie par avance. Capturer au minimum le dépôt des deux canaux, le tableau conseiller, le refus d'accès, et la notification reçue après redémarrage du consommateur.
+
+### Configuration et limites locales
+
+- `keycloak/realm-ebank.json` initialise le realm au premier démarrage de son volume. `docker compose down -v` efface les données Keycloak, Kafka, crédit et notifications : ne l'utiliser que pour réinitialiser une démonstration.
+- Les clés d'API et jetons externes restent dans `.env` puis dans les Credentials Jenkins. Le bot se connecte au service de crédit en utilisant l'URL MCP interne définie dans Compose, comme pour les autres serveurs MCP.
+- Kafka est en mode KRaft mono-broker local, sans réplication. Les volumes persistent les données sur cette machine, pas les sauvegardes.
+- Customer et EBank utilisent H2 en mémoire dans le code actuel ; leur état n'est pas partagé entre plusieurs réplicas. Cette pile est destinée à l'apprentissage et à la démonstration, pas à la production.
+
 ---
 
 ## Présentation

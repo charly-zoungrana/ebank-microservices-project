@@ -1,0 +1,6 @@
+.git
+.idea
+src
+target/*
+!target/customer-service-0.0.1-SNAPSHOT.jar
+*.iml
