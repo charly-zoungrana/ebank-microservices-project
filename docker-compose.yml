@@ -214,6 +214,7 @@ services:
       - jenkins-home:/var/jenkins_home
       - /var/run/docker.sock:/var/run/docker.sock
       - .:/workspace/ebank
+      - ./jenkins/init.groovy:/var/jenkins_home/init.groovy.d/ebank.groovy:ro
     working_dir: /workspace/ebank
 
 volumes:
