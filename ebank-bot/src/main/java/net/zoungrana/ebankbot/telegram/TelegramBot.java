@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.io.UrlResource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.MimeTypeUtils;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.telegram.telegrambots.bots.TelegramLongPollingBot;
 import org.telegram.telegrambots.meta.TelegramBotsApi;
 import org.telegram.telegrambots.meta.api.methods.ActionType;
@@ -35,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 @Component
 @RequiredArgsConstructor
 public class TelegramBot extends TelegramLongPollingBot {
+    private static final Logger logger = LoggerFactory.getLogger(TelegramBot.class);
     @Value("${telegram.token}")
     private String telegramBotToken;
     private final EBankAIAgent aiAgent;
@@ -55,10 +58,10 @@ public class TelegramBot extends TelegramLongPollingBot {
 
     @Override
     public void onUpdateReceived(Update telegraRequest) {
+        Long chatId = telegraRequest.hasMessage() ? telegraRequest.getMessage().getChatId() : null;
         try {
             if(!telegraRequest.hasMessage()) return;
             String messageText = telegraRequest.getMessage().getText();
-            Long chatId = telegraRequest.getMessage().getChatId();
             Long telegramUserId = telegraRequest.getMessage().getFrom().getId();
             if (messageText != null && handleCreditFlow(chatId, telegramUserId, messageText.trim())) return;
             List<PhotoSize> photos = telegraRequest.getMessage().getPhoto();
@@ -93,7 +96,14 @@ public class TelegramBot extends TelegramLongPollingBot {
             String answer = aiAgent.chat(new Prompt(userMessage),chatId.toString());
             sendTextMessage(chatId, answer);
         } catch (Exception e) {
-            throw new RuntimeException(e);
+            logger.error("Impossible de traiter la mise à jour Telegram", e);
+            if (chatId != null) {
+                try {
+                    sendTextMessage(chatId, "Je n'ai pas pu traiter votre message. Réessayez dans quelques instants.");
+                } catch (TelegramApiException sendError) {
+                    logger.error("Impossible d'envoyer le message d'erreur Telegram", sendError);
+                }
+            }
         }
     }
 

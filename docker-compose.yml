@@ -167,12 +167,10 @@ services:
       SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_CUSTOMERS_URL: http://customer-service:8081/mcp
       SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_ACCOUNTS_URL: http://ebank-service:8082/mcp
       SPRING_AI_MCP_CLIENT_STREAMABLE_HTTP_CONNECTIONS_CREDIT_URL: http://credit-service:8084/mcp
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://discovery-service:8761/eureka/
     depends_on:
       credit-service: { condition: service_healthy }
       customer-service: { condition: service_healthy }
       ebank-service: { condition: service_healthy }
-      discovery-service: { condition: service_healthy }
     healthcheck:
       test: ["CMD-SHELL", "bash -c '</dev/tcp/127.0.0.1/8083'"]
       interval: 10s
