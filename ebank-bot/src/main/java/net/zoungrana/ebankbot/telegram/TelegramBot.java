@@ -32,7 +32,7 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.ai.tool.ToolCallback;
 import org.springframework.ai.tool.ToolCallbackProvider;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 @Component
 @RequiredArgsConstructor
@@ -42,7 +42,7 @@ public class TelegramBot extends TelegramLongPollingBot {
     private String telegramBotToken;
     private final EBankAIAgent aiAgent;
     private final ToolCallbackProvider toolCallbacks;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper objectMapper;
     private final Map<Long, CreditSession> creditSessions = new ConcurrentHashMap<>();
     private static class CreditSession { String code; Long amount; Integer months; int step; }
 
