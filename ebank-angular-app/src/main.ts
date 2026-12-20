@@ -1,4 +1,5 @@
-import { LOCALE_ID, registerLocaleData } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import { LOCALE_ID } from '@angular/core';
 import localeFr from '@angular/common/locales/fr';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
