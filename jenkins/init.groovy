@@ -37,7 +37,7 @@ def domain = Domain.global()
 
 def job = jenkins.getItem('suite-security-frontend')
 if (job == null) job = jenkins.createProject(WorkflowJob, 'suite-security-frontend')
-def scm = new GitSCM('file:///workspace/ebank')
+def scm = new GitSCM('https://github.com/charly-zoungrana/ebank-microservices-project.git')
 scm.branches = [new BranchSpec('*/suite-security-frontend')]
 job.definition = new CpsScmFlowDefinition(scm, 'Jenkinsfile')
 job.save()
