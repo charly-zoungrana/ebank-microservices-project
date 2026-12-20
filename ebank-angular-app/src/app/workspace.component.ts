@@ -1,4 +1,4 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { FormsModule } from '@angular/forms';
@@ -17,19 +17,19 @@ export class WorkspaceComponent {
   amount=12000; duration=36; busy=false; confirmation=''; error=''; linkCode=''; applications:Credit[]=[]; notices:Notice[]=[];
   activeSection:'credit'|'customers'|'accounts'='credit';
   customers:Customer[]=[]; accounts:BankAccount[]=[]; customerSearch=''; accountSearch='';
-  selectedCustomer:Customer|null=null; selectedAccount:BankAccount|null=null;
-  customerDetailsLoading=false; accountDetailsLoading=false; directoryError='';
+  selectedCustomer=signal<Customer|null>(null); selectedAccount=signal<BankAccount|null>(null);
+  customerDetailsLoading=signal(false); accountDetailsLoading=signal(false); directoryError=signal('');
   from=new Date(Date.now()-30*86400000).toISOString().slice(0,10); to=this.today.toISOString().slice(0,10);
   dashboard={pending:0,accepted:0,refused:0,averageDecisionHours:0};
   constructor(){if(this.signedIn){this.advisor?this.loadAdvisor():this.loadMine();if(!this.advisor)this.loadNotices();}}
   get filteredCustomers(){const query=this.customerSearch.trim().toLowerCase();return this.customers.filter(c=>!query||String(c.id).includes(query)||c.name.toLowerCase().includes(query)||c.email.toLowerCase().includes(query));}
   get filteredAccounts(){const query=this.accountSearch.trim().toLowerCase();return this.accounts.filter(a=>!query||a.id.toLowerCase().includes(query)||a.type.toLowerCase().includes(query)||String(a.customerId).includes(query));}
-  setSection(section:'credit'|'customers'|'accounts'){this.activeSection=section;this.directoryError='';if(section==='customers')this.loadCustomers();if(section==='accounts')this.loadAccounts();}
-  loadCustomers(){this.selectedCustomer=null;this.directoryError='';this.http.get<Customer[]>('/api/customer-service/customers').subscribe({next:r=>this.customers=r,error:()=>this.directoryError='Impossible de charger les clients.'});}
-  loadAccounts(){this.selectedAccount=null;this.directoryError='';this.http.get<BankAccount[]>('/api/ebank-service/accounts').subscribe({next:r=>this.accounts=r,error:()=>this.directoryError='Impossible de charger les comptes.'});}
-  showCustomer(customer:Customer){this.customerDetailsLoading=true;this.selectedCustomer=null;this.http.get<Customer>(`/api/customer-service/customers/${customer.id}`).subscribe({next:r=>{this.selectedCustomer=r;this.customerDetailsLoading=false;},error:()=>{this.directoryError='Impossible de charger la fiche client.';this.customerDetailsLoading=false;}});}
-  showAccount(account:BankAccount){this.accountDetailsLoading=true;this.selectedAccount=null;this.http.get<BankAccount>(`/api/ebank-service/accounts/${account.id}`).subscribe({next:r=>{this.selectedAccount=r;this.accountDetailsLoading=false;},error:()=>{this.directoryError='Impossible de charger le détail du compte.';this.accountDetailsLoading=false;}});}
-  closeDetails(){this.selectedCustomer=null;this.selectedAccount=null;}
+  setSection(section:'credit'|'customers'|'accounts'){this.activeSection=section;this.directoryError.set('');if(section==='customers')this.loadCustomers();if(section==='accounts')this.loadAccounts();}
+  loadCustomers(){this.selectedCustomer.set(null);this.directoryError.set('');this.http.get<Customer[]>('/api/customer-service/customers').subscribe({next:r=>this.customers=r,error:()=>this.directoryError.set('Impossible de charger les clients.')});}
+  loadAccounts(){this.selectedAccount.set(null);this.directoryError.set('');this.http.get<BankAccount[]>('/api/ebank-service/accounts').subscribe({next:r=>this.accounts=r,error:()=>this.directoryError.set('Impossible de charger les comptes.')});}
+  showCustomer(customer:Customer){this.customerDetailsLoading.set(true);this.selectedCustomer.set(null);this.directoryError.set('');this.http.get<Customer>(`/api/customer-service/customers/${customer.id}`).subscribe({next:r=>{this.selectedCustomer.set(r);this.customerDetailsLoading.set(false);},error:()=>{this.directoryError.set('Impossible de charger la fiche client.');this.customerDetailsLoading.set(false);}});}
+  showAccount(account:BankAccount){this.accountDetailsLoading.set(true);this.selectedAccount.set(null);this.directoryError.set('');this.http.get<BankAccount>(`/api/ebank-service/accounts/${account.id}`).subscribe({next:r=>{this.selectedAccount.set(r);this.accountDetailsLoading.set(false);},error:()=>{this.directoryError.set('Impossible de charger le détail du compte.');this.accountDetailsLoading.set(false);}});}
+  closeDetails(){this.selectedCustomer.set(null);this.selectedAccount.set(null);this.customerDetailsLoading.set(false);this.accountDetailsLoading.set(false);}
   login(){keycloak.login();} logout(){keycloak.logout({redirectUri:location.origin});}
   submit(){this.busy=true;this.error='';this.http.post<Credit>('/api/credit-service/api/credit-applications',{amount:this.amount,durationMonths:this.duration}).subscribe({next:r=>{this.confirmation=r.reference;this.busy=false;this.loadMine();},error:()=>{this.error='Le dépôt a échoué. Réessayez dans quelques instants.';this.busy=false;}});}
   createLink(){this.http.post<{code:string}>('/api/credit-service/api/credit-applications/telegram-link',{}).subscribe({next:r=>this.linkCode=r.code,error:()=>this.error='Impossible de générer le code de liaison.'});}

@@ -48,30 +48,30 @@
         <div class="panel directory-panel">
           <div class="panel-head"><div><h2>Clients</h2><p>{{customers.length}} profil(s) enregistré(s)</p></div><button class="btn btn-outline-secondary btn-sm" (click)="loadCustomers()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button></div>
           <div class="directory-tools"><label class="visually-hidden" for="customer-search">Rechercher un client</label><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="customer-search" class="form-control" [(ngModel)]="customerSearch" placeholder="Nom, adresse e-mail ou identifiant"></div></div>
-          <div class="alert alert-light border mt-3 mb-0" *ngIf="directoryError">{{directoryError}}</div>
+          <div class="alert alert-light border mt-3 mb-0" *ngIf="directoryError()">{{directoryError()}}</div>
           <div class="table-responsive mt-3"><table class="table align-middle"><thead><tr><th>Identifiant</th><th>Nom</th><th>Adresse e-mail</th><th class="text-end">Action</th></tr></thead><tbody>
             <tr *ngFor="let customer of filteredCustomers"><td class="ref">#{{customer.id}}</td><td>{{customer.name}}</td><td>{{customer.email}}</td><td class="text-end"><button class="btn btn-outline-dark btn-sm" (click)="showCustomer(customer)">Détails <i class="bi bi-arrow-right ms-1"></i></button></td></tr>
             <tr *ngIf="!filteredCustomers.length"><td colspan="4" class="empty">Aucun client à afficher.</td></tr>
           </tbody></table></div>
         </div>
-        <aside class="panel details-panel" *ngIf="selectedCustomer || customerDetailsLoading"><div class="panel-head"><div><div class="eyebrow">FICHE CLIENT</div><h2>Détails du client</h2></div><button class="btn-close" aria-label="Fermer" (click)="closeDetails()"></button></div>
-          <div class="details-loading" *ngIf="customerDetailsLoading"><span class="spinner-border spinner-border-sm me-2"></span>Chargement du profil…</div>
-          <div *ngIf="selectedCustomer" class="profile-details"><div class="profile-mark"><i class="bi bi-person"></i></div><h3>{{selectedCustomer.name}}</h3><p class="text-muted">Client #{{selectedCustomer.id}}</p><dl class="details-list"><div><dt>Identifiant</dt><dd>{{selectedCustomer.id}}</dd></div><div><dt>Nom complet</dt><dd>{{selectedCustomer.name}}</dd></div><div><dt>Adresse e-mail</dt><dd>{{selectedCustomer.email}}</dd></div></dl></div>
+        <aside class="panel details-panel" *ngIf="selectedCustomer() || customerDetailsLoading()"><div class="panel-head"><div><div class="eyebrow">FICHE CLIENT</div><h2>Détails du client</h2></div><button class="btn-close" aria-label="Fermer" (click)="closeDetails()"></button></div>
+          <div class="details-loading" *ngIf="customerDetailsLoading()"><span class="spinner-border spinner-border-sm me-2"></span>Chargement du profil…</div>
+          <div *ngIf="selectedCustomer() as customer" class="profile-details"><div class="profile-mark"><i class="bi bi-person"></i></div><h3>{{customer.name}}</h3><p class="text-muted">Client #{{customer.id}}</p><dl class="details-list"><div><dt>Identifiant</dt><dd>{{customer.id}}</dd></div><div><dt>Nom complet</dt><dd>{{customer.name}}</dd></div><div><dt>Adresse e-mail</dt><dd>{{customer.email}}</dd></div></dl></div>
         </aside>
       </section>
       <section class="directory-layout" *ngIf="activeSection==='accounts'">
         <div class="panel directory-panel">
           <div class="panel-head"><div><h2>Comptes bancaires</h2><p>{{accounts.length}} compte(s) recensé(s)</p></div><button class="btn btn-outline-secondary btn-sm" (click)="loadAccounts()"><i class="bi bi-arrow-clockwise"></i> Actualiser</button></div>
           <div class="directory-tools"><label class="visually-hidden" for="account-search">Rechercher un compte</label><div class="input-group"><span class="input-group-text"><i class="bi bi-search"></i></span><input id="account-search" class="form-control" [(ngModel)]="accountSearch" placeholder="Identifiant, type ou numéro client"></div></div>
-          <div class="alert alert-light border mt-3 mb-0" *ngIf="directoryError">{{directoryError}}</div>
+          <div class="alert alert-light border mt-3 mb-0" *ngIf="directoryError()">{{directoryError()}}</div>
           <div class="table-responsive mt-3"><table class="table align-middle"><thead><tr><th>Compte</th><th>Type</th><th>Client</th><th>Solde</th><th class="text-end">Action</th></tr></thead><tbody>
             <tr *ngFor="let account of filteredAccounts"><td class="ref">{{account.id.slice(0,8)}}…</td><td>{{account.type}}</td><td>#{{account.customerId}}</td><td>{{account.balance | number:'1.2-2'}} €</td><td class="text-end"><button class="btn btn-outline-dark btn-sm" (click)="showAccount(account)">Détails <i class="bi bi-arrow-right ms-1"></i></button></td></tr>
             <tr *ngIf="!filteredAccounts.length"><td colspan="5" class="empty">Aucun compte à afficher.</td></tr>
           </tbody></table></div>
         </div>
-        <aside class="panel details-panel" *ngIf="selectedAccount || accountDetailsLoading"><div class="panel-head"><div><div class="eyebrow">FICHE COMPTE</div><h2>Détails du compte</h2></div><button class="btn-close" aria-label="Fermer" (click)="closeDetails()"></button></div>
-          <div class="details-loading" *ngIf="accountDetailsLoading"><span class="spinner-border spinner-border-sm me-2"></span>Chargement du compte…</div>
-          <div *ngIf="selectedAccount" class="profile-details"><div class="profile-mark"><i class="bi bi-wallet2"></i></div><h3>{{selectedAccount.type}}</h3><p class="text-muted">Compte du client #{{selectedAccount.customerId}}</p><div class="account-balance">{{selectedAccount.balance | number:'1.2-2'}} <small>€</small></div><dl class="details-list"><div><dt>Identifiant</dt><dd class="break-all">{{selectedAccount.id}}</dd></div><div><dt>Type</dt><dd>{{selectedAccount.type}}</dd></div><div><dt>Date de création</dt><dd>{{selectedAccount.createdAt | date:'dd/MM/yyyy'}}</dd></div><div><dt>Identifiant client</dt><dd>{{selectedAccount.customerId}}</dd></div><ng-container *ngIf="selectedAccount.customer"><div><dt>Titulaire</dt><dd>{{selectedAccount.customer.name}}</dd></div><div><dt>E-mail</dt><dd>{{selectedAccount.customer.email}}</dd></div></ng-container></dl></div>
+        <aside class="panel details-panel" *ngIf="selectedAccount() || accountDetailsLoading()"><div class="panel-head"><div><div class="eyebrow">FICHE COMPTE</div><h2>Détails du compte</h2></div><button class="btn-close" aria-label="Fermer" (click)="closeDetails()"></button></div>
+          <div class="details-loading" *ngIf="accountDetailsLoading()"><span class="spinner-border spinner-border-sm me-2"></span>Chargement du compte…</div>
+          <div *ngIf="selectedAccount() as account" class="profile-details"><div class="profile-mark"><i class="bi bi-wallet2"></i></div><h3>{{account.type}}</h3><p class="text-muted">Compte du client #{{account.customerId}}</p><div class="account-balance">{{account.balance | number:'1.2-2'}} <small>€</small></div><dl class="details-list"><div><dt>Identifiant</dt><dd class="break-all">{{account.id}}</dd></div><div><dt>Type</dt><dd>{{account.type}}</dd></div><div><dt>Date de création</dt><dd>{{account.createdAt | date:'dd/MM/yyyy'}}</dd></div><div><dt>Identifiant client</dt><dd>{{account.customerId}}</dd></div><ng-container *ngIf="account.customer"><div><dt>Titulaire</dt><dd>{{account.customer.name}}</dd></div><div><dt>E-mail</dt><dd>{{account.customer.email}}</dd></div></ng-container></dl></div>
         </aside>
       </section>
     </ng-container>
