@@ -14,7 +14,7 @@ export class WorkspaceComponent {
   private http=inject(HttpClient);
   readonly today=new Date(); signedIn=!!keycloak.authenticated; username=String(keycloak.tokenParsed?.['preferred_username']||'');
   advisor=Array.isArray((keycloak.tokenParsed?.['realm_access'] as any)?.roles)&&((keycloak.tokenParsed?.['realm_access'] as any).roles as string[]).includes('CONSEILLER');
-  amount=12000; duration=36; busy=false; confirmation=''; error=''; linkCode=''; applications:Credit[]=[]; notices:Notice[]=[];
+  amount=12000; duration=36; busy=false; confirmation=''; error=''; applications:Credit[]=[]; notices:Notice[]=[];
   activeSection:'credit'|'customers'|'accounts'='credit';
   customers:Customer[]=[]; accounts:BankAccount[]=[]; customerSearch=''; accountSearch='';
   selectedCustomer=signal<Customer|null>(null); selectedAccount=signal<BankAccount|null>(null);
@@ -32,7 +32,6 @@ export class WorkspaceComponent {
   closeDetails(){this.selectedCustomer.set(null);this.selectedAccount.set(null);this.customerDetailsLoading.set(false);this.accountDetailsLoading.set(false);}
   login(){keycloak.login();} logout(){keycloak.logout({redirectUri:location.origin});}
   submit(){this.busy=true;this.error='';this.http.post<Credit>('/api/credit-service/api/credit-applications',{amount:this.amount,durationMonths:this.duration}).subscribe({next:r=>{this.confirmation=r.reference;this.busy=false;this.loadMine();},error:()=>{this.error='Le dépôt a échoué. Réessayez dans quelques instants.';this.busy=false;}});}
-  createLink(){this.http.post<{code:string}>('/api/credit-service/api/credit-applications/telegram-link',{}).subscribe({next:r=>this.linkCode=r.code,error:()=>this.error='Impossible de générer le code de liaison.'});}
   loadMine(){this.http.get<Credit[]>('/api/credit-service/api/credit-applications/mine').subscribe({next:r=>this.applications=r,error:()=>this.applications=[]});}
   loadNotices(){this.http.get<Notice[]>('/api/notification-service/api/notifications').subscribe({next:r=>this.notices=r,error:()=>this.notices=[]});}
   loadAdvisor(){const q=`from=${this.from}&to=${this.to}`;this.http.get<any>(`/api/credit-service/api/credit-applications/dashboard?${q}`).subscribe({next:r=>this.dashboard=r});this.http.get<Credit[]>(`/api/credit-service/api/credit-applications?${q}`).subscribe({next:r=>this.applications=r});}
