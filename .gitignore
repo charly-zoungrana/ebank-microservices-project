@@ -30,6 +30,12 @@ build/
 !**/src/test/**/build/
 
 /tmp
+/.env
+**/node_modules/
+**/.angular/
+**/dist/
+**/*.mv.db
+**/*.trace.db
 /docs/TP-Docker-Kubernetes.md
 /output/pdf/TP-Docker-Kubernetes.pdf
 
